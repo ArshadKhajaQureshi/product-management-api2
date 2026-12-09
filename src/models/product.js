@@ -89,15 +89,19 @@ class ProductStore {
 
   checkSkuUnique(sku, excludeId = null) {
     for (const [id, product] of this.products) {
-      if (product.sku === sku && id !== excludeId) {
+      if (product.sku === sku && id !== excludeId && !product.archivedAt) {
         return false;
       }
     }
     return true;
   }
 
+  isActive(product) {
+    return product && !product.archivedAt;
+  }
+
   findAll(filters = {}) {
-    let results = Array.from(this.products.values());
+    let results = Array.from(this.products.values()).filter(this.isActive);
 
     if (filters.category) {
       results = results.filter((p) => p.category === filters.category);
@@ -132,12 +136,13 @@ class ProductStore {
   }
 
   findById(id) {
-    return this.products.get(id) || null;
+    const product = this.products.get(id);
+    return this.isActive(product) ? product : null;
   }
 
   findBySku(sku) {
     for (const product of this.products.values()) {
-      if (product.sku === sku) {
+      if (product.sku === sku && this.isActive(product)) {
         return product;
       }
     }
@@ -165,6 +170,7 @@ class ProductStore {
       stock: data.stock,
       status: data.status || "active",
       createdAt: now,
+      archivedAt: null,
     };
 
     this.products.set(product.id, product);
@@ -173,7 +179,7 @@ class ProductStore {
 
   update(id, patch) {
     const product = this.products.get(id);
-    if (!product) {
+    if (!this.isActive(product)) {
       return null;
     }
 
@@ -202,7 +208,21 @@ class ProductStore {
   }
 
   delete(id) {
-    return this.products.delete(id);
+    const product = this.products.get(id);
+    if (!this.isActive(product)) {
+      return false;
+    }
+    product.archivedAt = new Date();
+    return true;
+  }
+
+  restore(id) {
+    const product = this.products.get(id);
+    if (!product || !product.archivedAt) {
+      return null;
+    }
+    product.archivedAt = null;
+    return product;
   }
 }
 

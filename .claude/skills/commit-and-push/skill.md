@@ -1,6 +1,6 @@
 ---
 name: commit-and-push
-description: Stage all changes, generate a Conventional Commits message, commit, and push the current branch.
+description: Stage all changes, generate a Conventional Commits message, commit, and push the current branch. 
 disable-model-invocation: true
 allowed-tools: Bash(git *)
 ---
